@@ -75,7 +75,7 @@ impl Studio {
                             self.editor.as_ref().is_some_and(|e| e.can_undo()),
                             egui::Button::new("Undo").frame(false),
                         )
-                        .on_hover_text("Ctrl+Z")
+                        .on_hover_text(crate::platform::shortcut("Z"))
                         .clicked()
                     {
                         self.commit_filters();
@@ -89,7 +89,7 @@ impl Studio {
                             self.editor.as_ref().is_some_and(|e| e.can_redo()),
                             egui::Button::new("Redo").frame(false),
                         )
-                        .on_hover_text("Ctrl+Shift+Z")
+                        .on_hover_text(crate::platform::shortcut("Shift+Z"))
                         .clicked()
                     {
                         if let Some(e) = &mut self.editor {
@@ -99,7 +99,10 @@ impl Studio {
                     }
                     ui.separator();
                     if design::quiet(ui, "Paste image")
-                        .on_hover_text("Ctrl+V · paste a screenshot or copied raster image")
+                        .on_hover_text(format!(
+                            "{} · paste a screenshot or copied raster image",
+                            crate::platform::shortcut("V")
+                        ))
                         .clicked()
                     {
                         self.paste();
@@ -184,7 +187,7 @@ impl Studio {
             }
             ui.add_space(4.);
             if design::quiet(ui, "or paste an image")
-                .on_hover_text("Ctrl+V")
+                .on_hover_text(crate::platform::shortcut("V"))
                 .clicked()
             {
                 self.paste();

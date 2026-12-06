@@ -124,12 +124,12 @@ impl Studio {
         };
         let tx = s.tx.clone();
         let root = if smoke || cfg!(test) {
-            std::env::temp_dir().join(format!("stillroom-smoke-{}", id()))
+            Ok(std::env::temp_dir().join(format!("stillroom-smoke-{}", id())))
         } else {
-            persistence::library_path()
+            crate::platform::library_path()
         };
         std::thread::spawn(move || {
-            let _ = tx.send(Message::Library(Library::open(root)));
+            let _ = tx.send(Message::Library(root.and_then(Library::open)));
         });
         if smoke {
             s.seed_smoke_scene();

@@ -1,6 +1,11 @@
+#![cfg_attr(
+    all(target_os = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
 use stillroom::app::Studio;
 fn main() -> eframe::Result {
     let smoke = std::env::args().any(|a| a == "--smoke-test");
+    #[cfg(target_os = "linux")]
     if smoke && std::env::var_os("WAYLAND_DISPLAY").is_some() {
         eprintln!(
             "Hidden smoke testing requires an explicit X11 session: env -u WAYLAND_DISPLAY ./stillotter --smoke-test. Normal launches keep the default backend."

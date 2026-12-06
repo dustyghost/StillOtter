@@ -5,5 +5,6 @@ pub mod dialogs;
 pub mod domain;
 pub mod imaging;
 pub mod persistence;
+pub mod platform;
 pub mod trash;
 pub mod viewport;

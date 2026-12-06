@@ -383,3 +383,26 @@ fn undo_delete_never_overwrites_an_existing_board_and_failed_trash_keeps_data() 
     assert_eq!(std::fs::read(&entry.path).unwrap(), before);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn repeated_local_save_replaces_atomically_and_unicode_export_reopens() {
+    let dir = temp().join("Artist space 日本語");
+    let mut library = Library::open(dir.clone()).unwrap();
+    let mut b = board();
+    library.save(&b).unwrap();
+    b.name = "Updated étude".into();
+    b.images[0].center = Point::new(-78., 199.);
+    library.save(&b).unwrap();
+    let reopened = Library::open(dir.clone()).unwrap();
+    assert_eq!(reopened.entries.len(), 1);
+    let loaded = persistence::read_board(&reopened.entries[0].path).unwrap();
+    assert_eq!(loaded.name, b.name);
+    assert_eq!(loaded.images[0].center, b.images[0].center);
+    let export = dir.join("Reference étude 日本語.moodboard");
+    persistence::write_board(&export, &loaded, false).unwrap();
+    assert_eq!(
+        persistence::read_board(&export).unwrap().images[0].data,
+        b.images[0].data
+    );
+    std::fs::remove_dir_all(dir.parent().unwrap()).unwrap();
+}

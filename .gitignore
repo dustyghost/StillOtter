@@ -22,3 +22,7 @@
 /smoke-preview.png
 /polish-previews/
 /saving-delete-previews/
+
+# Packaged native builds
+/dist/
+__pycache__/
