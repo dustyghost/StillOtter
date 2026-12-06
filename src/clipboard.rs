@@ -1,9 +1,10 @@
-//! Clipboard image ingress. Wayland uses its native clipboard bridge; X11 uses arboard.
+//! Clipboard image ingress. Linux Wayland uses wl-paste; other desktops use arboard.
 use crate::{domain::*, imaging};
+use std::{io::Cursor, sync::Arc};
+#[cfg(target_os = "linux")]
 use std::{
-    io::{Cursor, Read},
+    io::Read,
     process::{Command, Stdio},
-    sync::Arc,
 };
 pub fn from_rgba(
     width: usize,
@@ -45,6 +46,7 @@ fn from_png(data: Vec<u8>, center: Point) -> Result<Reference, String> {
     })
 }
 pub fn read(center: Point) -> Result<Reference, String> {
+    #[cfg(target_os = "linux")]
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
         if let Ok(mut child) = Command::new("wl-paste")
             .args(["--type", "image/png", "--no-newline"])

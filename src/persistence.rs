@@ -6,18 +6,6 @@ use std::{
     path::{Path, PathBuf},
 };
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
-pub fn library_path() -> PathBuf {
-    std::env::var_os("STILLROOM_DATA_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            std::env::var_os("XDG_DATA_HOME")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share")
-                })
-                .join("stillroom")
-        })
-}
 pub fn read_board(path: &Path) -> Result<Board, String> {
     let f = fs::File::open(path).map_err(|e| e.to_string())?;
     if f.metadata().map_err(|e| e.to_string())?.len() > MAX_FILE_BYTES {

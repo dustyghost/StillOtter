@@ -2,6 +2,7 @@
 //! Normal application behavior and the user's library are not changed.
 use stillroom::{app::Studio, commands::Editor, persistence};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "linux")]
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
         return Err(
             "Use an isolated X11 display: hidden windows are not guaranteed on Wayland".into(),
