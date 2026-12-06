@@ -1,0 +1,46 @@
+{
+  "images": [
+    {
+      "title": "Head of Mars (Torlonia MT 104) 01.jpg",
+      "creator": "Mark Landon",
+      "attribution": "Mark Landon / Wikimedia Commons",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Head_of_Mars_(Torlonia_MT_104)_01.jpg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/61/Head_of_Mars_%28Torlonia_MT_104%29_01.jpg",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "width": 2888,
+      "height": 4936,
+      "original_sha1": "de10e00a40f22f5ca5c236e12702eda2866ed04e",
+      "original_sha256": "04dfd3ecaff70f0ebc2b0a3644311f50f9b93515ce24f376052553a3a0564fea",
+      "verified_on": "2026-12-06"
+    },
+    {
+      "title": "Socratesportraithead.jpg",
+      "creator": "Aleksandr Kucherov",
+      "attribution": "Aleksandr Kucherov",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Socratesportraithead.jpg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Socratesportraithead.jpg",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "width": 1610,
+      "height": 2046,
+      "original_sha1": "6a1bb725188a1759eb5ae05cdf39dfc7000ce72e",
+      "original_sha256": "460aaca132da9e324c45da10bb83faea45de522d8ca722eafe18a1a549bc2e88",
+      "verified_on": "2026-12-06"
+    },
+    {
+      "title": "Venice MAN 264B head of Athena 03.jpg",
+      "creator": "Mark Landon",
+      "attribution": "Mark Landon",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Venice_MAN_264B_head_of_Athena_03.jpg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Venice_MAN_264B_head_of_Athena_03.jpg",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "width": 2120,
+      "height": 2612,
+      "original_sha1": "7bec85dae1528edded2f451e33f1454873df84ac",
+      "original_sha256": "6216996cf0d1a5d7661d4526c48da11d4a0fcaec15fae8ed9e542d6235db361b",
+      "verified_on": "2026-12-06"
+    }
+  ]
+}

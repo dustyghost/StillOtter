@@ -4,7 +4,9 @@ A private, local-first mood board studio, written in native Rust. Gather referen
 
 No accounts, cloud storage or remote image fetching. Your boards and images stay on your computer.
 
-![StillOtter image studio with generated reference images](assets/stillotter-studio.png)
+![StillOtter image studio with Creative Commons sculpture photographs](assets/stillotter-studio.png)
+
+*Reference photographs by Mark Landon and Aleksandr Kucherov, CC BY 4.0, via Wikimedia Commons. [Full credits, sources and display changes](assets/CREDITS.md).*
 
 ## Features
 
@@ -19,7 +21,9 @@ No accounts, cloud storage or remote image fetching. Your boards and images stay
 - Pan and zoom with mouse/keyboard controls, plus an image-only focus mode.
 - Undo/redo for 40 editing steps; immutable source image assets are shared between snapshots.
 
-![StillOtter board library with generated thumbnails](assets/stillotter-boards.png)
+![StillOtter board library with Creative Commons reference photographs](assets/stillotter-boards.png)
+
+*[Photograph credits and licences](assets/CREDITS.md).*
 
 ## Linux input limitations
 
@@ -118,4 +122,4 @@ The smoke entry point requires explicit X11 because this Wayland backend cannot 
 
 Copyright (C) 2026 dustyghost and contributors.
 
-StillOtter is licensed under the **GNU General Public License version 3 only (GPL-3.0-only)**, matching SketchOtter. See [LICENSE](LICENSE) for the full terms. This software is provided without warranty. Third-party dependencies retain their respective licences.
+StillOtter is licensed under the **GNU General Public License version 3 only (GPL-3.0-only)**, matching SketchOtter. See [LICENSE](LICENSE) for the full terms. This software is provided without warranty. Third-party dependencies retain their respective licences. The reference photographs in the README screenshots are separately licensed CC BY 4.0; see [photograph credits](assets/CREDITS.md).
