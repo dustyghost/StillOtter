@@ -2,7 +2,7 @@ name: Desktop builds
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - name: Linux development libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libx11-dev libxcursor-dev libxi-dev libxrandr-dev libwayland-dev libxkbcommon-dev libgl1-mesa-dev xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libx11-dev libxcursor-dev libxi-dev libxrandr-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev xvfb xauth
       - name: Rust toolchain
         shell: bash
         run: |
