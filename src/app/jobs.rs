@@ -309,6 +309,9 @@ impl Studio {
                             });
                             if changed {
                                 self.edit(Edit::Arrange(layout.centers));
+                                if self.editor.as_ref().is_none_or(|e| e.revision == revision) {
+                                    continue; // Keep the command's error and the previous camera.
+                                }
                             }
                             self.view.fit_bounds(
                                 layout.bounds.min,
