@@ -21,7 +21,7 @@ impl Studio {
             i.filters,
             if unclipped { None } else { i.clip.as_ref() }
         );
-        if self.textures.get(&i.id).is_none_or(|(s, _)| s != &sig) {
+        if self.textures.get(&i.id).is_none_or(|(s, _, _)| s != &sig) {
             match imaging::decode(&i.data) {
                 Ok(base) => {
                     let base = imaging::working_copy(&base, limit);
@@ -38,7 +38,8 @@ impl Studio {
                         ),
                         TextureOptions::LINEAR,
                     );
-                    self.textures.insert(i.id.clone(), (sig, t));
+                    self.textures
+                        .insert(i.id.clone(), (sig, t, imaging::AlphaMask::from_image(&img)));
                 }
                 Err(e) => {
                     self.fail(e);
@@ -46,7 +47,7 @@ impl Studio {
                 }
             }
         }
-        self.textures.get(&i.id).map(|(_, t)| t.id())
+        self.textures.get(&i.id).map(|(_, t, _)| t.id())
     }
     pub(super) fn screen_pos(&self, q: Point) -> Pos2 {
         let s = self.view.screen(q);
@@ -312,11 +313,18 @@ impl Studio {
                     return;
                 }
             }
-            let hit = self
-                .editor
-                .as_ref()
-                .and_then(|e| e.board.images.iter().rev().find(|i| i.contains(world)))
-                .cloned();
+            let hit =
+                self.editor
+                    .as_ref()
+                    .and_then(|e| {
+                        e.board.images.iter().rev().find(|i| {
+                            i.contains(world)
+                                && self.textures.get(&i.id).is_none_or(|(_, _, mask)| {
+                                    mask.contains(i.world_to_local(world))
+                                })
+                        })
+                    })
+                    .cloned();
             self.set_selection(hit.as_ref().map(|i| i.id.clone()));
             self.drag = Some(if let Some(original) = hit {
                 Drag::Move {

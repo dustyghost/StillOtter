@@ -1,4 +1,5 @@
 pub mod app;
+pub mod arrangement;
 pub mod clipboard;
 pub mod commands;
 pub mod dialogs;

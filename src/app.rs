@@ -33,6 +33,11 @@ enum Action {
 }
 enum Message {
     Choice(Kind, Result<Vec<PathBuf>, String>),
+    Arranged {
+        id: String,
+        revision: u64,
+        result: Result<crate::arrangement::Layout, String>,
+    },
     Added(Result<Vec<Reference>, String>),
     Loaded(Result<Board, String>, bool),
     Saved {
@@ -56,7 +61,7 @@ pub struct Studio {
     library: Option<Library>,
     library_open: bool,
     focus_mode: bool,
-    textures: HashMap<String, (String, TextureHandle)>,
+    textures: HashMap<String, (String, TextureHandle, imaging::AlphaMask)>,
     previews: HashMap<String, TextureHandle>,
     tx: Sender<Message>,
     rx: Receiver<Message>,
@@ -71,6 +76,7 @@ pub struct Studio {
     draft: Option<Reference>,
     lasso: bool,
     filter_draft: Option<Filters>,
+    arranging: bool,
     canvas_rect: Rect,
     fit_next: bool,
     name_dialog: Option<bool>,
@@ -111,6 +117,7 @@ impl Studio {
             draft: None,
             lasso: false,
             filter_draft: None,
+            arranging: false,
             canvas_rect: Rect::NOTHING,
             fit_next: true,
             name_dialog: None,

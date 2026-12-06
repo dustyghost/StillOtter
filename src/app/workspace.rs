@@ -98,6 +98,11 @@ impl Studio {
                         self.last_edit = Instant::now();
                     }
                     ui.separator();
+                    if ui.add_enabled(!self.arranging && !self.busy && self.editor.as_ref().is_some_and(|e| e.board.images.len() > 1),
+                        egui::Button::new(if self.arranging { "Arranging…" } else { "Auto arrange" }).frame(false))
+                        .on_hover_text("Pack visible image areas, accounting for cutouts, transparency and rotation. Undo restores the layout.").clicked() {
+                        self.auto_arrange();
+                    }
                     if design::quiet(ui, "Paste image")
                         .on_hover_text(format!(
                             "{} · paste a screenshot or copied raster image",

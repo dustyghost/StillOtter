@@ -134,7 +134,11 @@ pub fn preview(board: &Board) -> RgbaImage {
     if board.images.is_empty() {
         return out;
     }
-    let pts: Vec<_> = board.images.iter().flat_map(|i| i.corners()).collect();
+    let pts: Vec<_> = board
+        .images
+        .iter()
+        .flat_map(|i| i.visible_outline())
+        .collect();
     let minx = pts.iter().map(|p| p.x).fold(f32::INFINITY, f32::min);
     let maxx = pts.iter().map(|p| p.x).fold(f32::NEG_INFINITY, f32::max);
     let miny = pts.iter().map(|p| p.y).fold(f32::INFINITY, f32::min);
@@ -166,4 +170,64 @@ pub fn preview(board: &Board) -> RgbaImage {
         }
     }
     out
+}
+
+/// Measure visible pixels, including source alpha, lasso and rotation, relative
+/// to the image center. Bounded previews and scanline masks keep batch work small.
+pub fn visible_bounds(reference: &Reference) -> Result<Option<crate::arrangement::Bounds>, String> {
+    let base = decode(&reference.data)?;
+    let base = working_copy(&base, 768);
+    let (w, h) = base.dimensions();
+    let mask = reference.clip.as_deref().map(|ps| raster_mask(w, h, ps));
+    let (s, c) = reference.angle.sin_cos();
+    let half_x =
+        (c.abs() * reference.size.x / w as f32 + s.abs() * reference.size.y / h as f32) * 0.5;
+    let half_y =
+        (s.abs() * reference.size.x / w as f32 + c.abs() * reference.size.y / h as f32) * 0.5;
+    let mut min = Point::new(f32::INFINITY, f32::INFINITY);
+    let mut max = Point::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for (x, y, p) in base.enumerate_pixels() {
+        if p[3] == 0 || mask.as_ref().is_some_and(|m| !m[(y * w + x) as usize]) {
+            continue;
+        }
+        let dx = ((x as f32 + 0.5) / w as f32 - 0.5) * reference.size.x;
+        let dy = ((y as f32 + 0.5) / h as f32 - 0.5) * reference.size.y;
+        let px = dx * c - dy * s;
+        let py = dx * s + dy * c;
+        min.x = min.x.min(px - half_x);
+        min.y = min.y.min(py - half_y);
+        max.x = max.x.max(px + half_x);
+        max.y = max.y.max(py + half_y);
+    }
+    Ok(min
+        .finite()
+        .then_some(crate::arrangement::Bounds { min, max }))
+}
+
+/// Compact hit-test cache follows the displayed alpha so overlapping hidden
+/// source rectangles do not intercept clicks after packing visible image areas.
+pub struct AlphaMask {
+    width: usize,
+    height: usize,
+    pixels: Vec<bool>,
+}
+impl AlphaMask {
+    pub fn from_image(image: &RgbaImage) -> Self {
+        Self {
+            width: image.width() as usize,
+            height: image.height() as usize,
+            pixels: image.pixels().map(|p| p[3] > 0).collect(),
+        }
+    }
+    pub fn contains(&self, local: Point) -> bool {
+        if self.width == 0 || self.height == 0 {
+            return false;
+        }
+        if !(0. ..=1.).contains(&local.x) || !(0. ..=1.).contains(&local.y) {
+            return false;
+        }
+        let x = ((local.x * self.width as f32) as usize).min(self.width - 1);
+        let y = ((local.y * self.height as f32) as usize).min(self.height - 1);
+        self.pixels[y * self.width + x]
+    }
 }

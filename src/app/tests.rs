@@ -656,3 +656,203 @@ fn closing_waits_for_save_without_accepting_last_frame_edits() {
     assert_eq!(s.selected_image().unwrap().center, before);
     assert!(s.saving.is_some());
 }
+
+fn individual_reset_points(output: &egui::FullOutput) -> Vec<Pos2> {
+    fn find(shape: &egui::Shape, points: &mut Vec<Pos2>) {
+        match shape {
+            egui::Shape::Text(t) if t.galley.job.text == "Reset" => {
+                points.push(t.pos + t.galley.rect.center().to_vec2());
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| find(s, points)),
+            _ => {}
+        }
+    }
+    let mut points = vec![];
+    for shape in &output.shapes {
+        find(&shape.shape, &mut points);
+    }
+    points.sort_by(|a, b| a.y.total_cmp(&b.y));
+    assert_eq!(
+        points.len(),
+        6,
+        "Rotation and all five filters need visible resets"
+    );
+    points
+}
+fn click_reset(ctx: &egui::Context, s: &mut Studio, at: Pos2) {
+    frame(ctx, s, vec![egui::Event::PointerMoved(at)]);
+    frame(ctx, s, down(at, PointerButton::Primary));
+    frame(ctx, s, up(at, PointerButton::Primary));
+}
+#[test]
+fn individual_resets_preserve_other_controls_and_are_undoable() {
+    for control in 0..6 {
+        let (ctx, mut s) = scene();
+        let image = &mut s.editor.as_mut().unwrap().board.images[0];
+        image.angle = 0.7;
+        image.filters = Filters {
+            grayscale: 0.6,
+            hue: 50.,
+            saturation: 0.8,
+            contrast: 1.3,
+            brightness: 1.4,
+        };
+        let original = image.clone();
+        for _ in 0..3 {
+            frame(&ctx, &mut s, vec![]);
+        }
+        let out = frame(&ctx, &mut s, vec![]);
+        let point = individual_reset_points(&out)[control];
+        click_reset(&ctx, &mut s, point);
+        let mut expected = original.clone();
+        match control {
+            0 => expected.angle = 0.,
+            1 => expected.filters.grayscale = 0.,
+            2 => expected.filters.hue = 0.,
+            3 => expected.filters.saturation = 1.,
+            4 => expected.filters.contrast = 1.,
+            5 => expected.filters.brightness = 1.,
+            _ => unreachable!(),
+        }
+        let actual = s.selected_image().unwrap();
+        assert_eq!(actual.angle, expected.angle);
+        assert_eq!(actual.filters, expected.filters);
+        assert_eq!(actual.center, original.center);
+        assert_eq!(actual.size, original.size);
+        assert_eq!(actual.data, original.data);
+        let revision = s.editor.as_ref().unwrap().revision;
+        // Clicking the now-disabled reset must not create another undo step.
+        click_reset(&ctx, &mut s, point);
+        assert_eq!(s.editor.as_ref().unwrap().revision, revision);
+        s.editor.as_mut().unwrap().undo();
+        assert_eq!(s.selected_image().unwrap().filters, original.filters);
+        assert_eq!(s.selected_image().unwrap().angle, original.angle);
+        s.editor.as_mut().unwrap().redo();
+        assert_eq!(s.selected_image().unwrap().filters, expected.filters);
+        assert_eq!(s.selected_image().unwrap().angle, expected.angle);
+    }
+}
+#[test]
+fn resetting_one_filter_keeps_other_pending_filter_adjustments() {
+    let (ctx, mut s) = scene();
+    for _ in 0..3 {
+        frame(&ctx, &mut s, vec![]);
+    }
+    s.filter_draft = Some(Filters {
+        hue: 55.,
+        contrast: 1.6,
+        brightness: 0.7,
+        ..Default::default()
+    });
+    let out = frame(&ctx, &mut s, vec![]);
+    click_reset(&ctx, &mut s, individual_reset_points(&out)[2]);
+    let filters = s.selected_image().unwrap().filters;
+    assert_eq!(filters.hue, 0.);
+    assert_eq!(filters.contrast, 1.6);
+    assert_eq!(filters.brightness, 0.7);
+    assert!(s.filter_draft.is_none());
+    assert!(s.editor.as_ref().unwrap().dirty);
+}
+
+#[test]
+fn background_auto_arrange_can_be_undone_without_disabling_editing() {
+    let (ctx, mut s) = scene();
+    let mut second = s.editor.as_ref().unwrap().board.images[0].clone();
+    second.id = id();
+    s.editor.as_mut().unwrap().board.images.push(second);
+    for _ in 0..3 {
+        frame(&ctx, &mut s, vec![]);
+    }
+    let before = s.editor.as_ref().unwrap().board.clone();
+    s.auto_arrange();
+    assert!(s.arranging);
+    assert!(!s.busy);
+    for _ in 0..500 {
+        s.poll(&ctx);
+        if !s.arranging {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(!s.arranging);
+    assert_ne!(
+        s.editor.as_ref().unwrap().board.images[0].center,
+        s.editor.as_ref().unwrap().board.images[1].center
+    );
+    assert!(s.editor.as_ref().unwrap().dirty);
+    s.editor.as_mut().unwrap().undo();
+    for (a, b) in s
+        .editor
+        .as_ref()
+        .unwrap()
+        .board
+        .images
+        .iter()
+        .zip(before.images)
+    {
+        assert_eq!(a.center, b.center);
+    }
+}
+#[test]
+fn stale_auto_arrangement_cannot_replace_concurrent_edits() {
+    let (ctx, mut s) = scene();
+    let old = s.editor.as_ref().unwrap();
+    let id = old.board.id.clone();
+    let revision = old.revision;
+    let image = old.board.images[0].id.clone();
+    s.arranging = true;
+    let result = crate::arrangement::pack(
+        &[(
+            image.clone(),
+            crate::arrangement::Bounds {
+                min: Point::new(-50., -50.),
+                max: Point::new(50., 50.),
+            },
+        )],
+        1.,
+        20.,
+    );
+    s.edit(Edit::Move {
+        id: image,
+        to: Point::new(700., 900.),
+    });
+    s.tx.send(Message::Arranged {
+        id,
+        revision,
+        result,
+    })
+    .unwrap();
+    s.poll(&ctx);
+    assert!(!s.arranging);
+    assert_eq!(s.selected_image().unwrap().center, Point::new(700., 900.));
+}
+
+#[test]
+fn transparent_margins_do_not_intercept_clicks_on_visible_neighbours() {
+    let (ctx, mut s) = scene();
+    let lower = s.selected.clone().unwrap();
+    let mut top = s.selected_image().unwrap();
+    top.id = id();
+    let mut pixels = image::RgbaImage::from_pixel(100, 80, image::Rgba([0, 0, 0, 0]));
+    for y in 0..80 {
+        for x in 70..100 {
+            pixels.put_pixel(x, y, image::Rgba([220, 100, 50, 255]));
+        }
+    }
+    let mut bytes = Cursor::new(vec![]);
+    pixels
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .unwrap();
+    top.data = Arc::new(bytes.into_inner());
+    s.editor.as_mut().unwrap().board.images.push(top.clone());
+    s.selected = Some(top.id.clone());
+    for _ in 0..3 {
+        frame(&ctx, &mut s, vec![]);
+    }
+    let at = s.screen_pos(top.local_to_world(Point::new(0.2, 0.5)));
+    click_reset(&ctx, &mut s, at);
+    assert_eq!(s.selected.as_ref(), Some(&lower));
+    let at = s.screen_pos(top.local_to_world(Point::new(0.9, 0.5)));
+    click_reset(&ctx, &mut s, at);
+    assert_eq!(s.selected.as_ref(), Some(&top.id));
+}

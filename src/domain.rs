@@ -108,6 +108,12 @@ impl Reference {
             && (0. ..=1.).contains(&q.y)
             && self.clip.as_ref().is_none_or(|ps| point_in_polygon(q, ps))
     }
+    pub fn visible_outline(&self) -> Vec<Point> {
+        self.clip.as_ref().map_or_else(
+            || self.corners().to_vec(),
+            |points| points.iter().map(|p| self.local_to_world(*p)).collect(),
+        )
+    }
     pub fn corners(&self) -> [Point; 4] {
         [
             Point::new(0., 0.),

@@ -54,6 +54,31 @@ impl Studio {
         self.library_open = false;
         self.fit_next = true;
         match std::env::var("STILLROOM_SMOKE_SCENE").as_deref() {
+            Ok("arranged") => {
+                let editor = self.editor.as_mut().unwrap();
+                for image in &mut editor.board.images {
+                    image.clip = Some(vec![
+                        Point::new(0.3, 0.2),
+                        Point::new(0.7, 0.2),
+                        Point::new(0.7, 0.8),
+                        Point::new(0.3, 0.8),
+                    ]);
+                }
+                let bounds: Vec<_> = editor
+                    .board
+                    .images
+                    .iter()
+                    .map(|image| {
+                        (
+                            image.id.clone(),
+                            imaging::visible_bounds(image).unwrap().unwrap(),
+                        )
+                    })
+                    .collect();
+                let layout = crate::arrangement::pack(&bounds, 1.7, 20.).unwrap();
+                editor.execute(Edit::Arrange(layout.centers)).unwrap();
+                self.selected = None;
+            }
             Ok("empty") => {
                 self.editor.as_mut().unwrap().board.images.clear();
                 self.selected = None;
