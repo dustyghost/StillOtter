@@ -136,7 +136,7 @@ impl Studio {
                 }
             }
             println!(
-                "STILLROOM_GUI_SMOKE_OK: native OpenGL rendered {} frames and captured {}×{} pixels",
+                "STILLROOM_GUI_SMOKE_OK: native renderer rendered {} frames and captured {}×{} pixels",
                 self.frames,
                 image.width(),
                 image.height()

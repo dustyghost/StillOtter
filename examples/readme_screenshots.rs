@@ -21,13 +21,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_inner_size([1440., 900.])
             .with_visible(false)
             .with_active(false),
-        renderer: eframe::Renderer::Glow,
+        renderer: stillroom::rendering::renderer(std::env::args().skip(2))?,
         ..Default::default()
     };
     eframe::run_native(
         "StillOtter",
         options,
         Box::new(move |cc| {
+            stillroom::rendering::report(cc);
             let mut studio = Studio::new(cc, true);
             // Retain the existing smoke scene's selection while replacing its generated artwork.
             for (reference, generated) in board
