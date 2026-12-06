@@ -132,7 +132,9 @@ impl Studio {
                     image.height() as u32,
                     image::ColorType::Rgba8,
                 ) {
-                    eprintln!("Screenshot write failed: {e}");
+                    eprintln!("STILLROOM_GUI_SMOKE_FAILED: screenshot write failed: {e}");
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    return;
                 }
             }
             println!(

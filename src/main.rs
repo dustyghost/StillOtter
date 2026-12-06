@@ -40,6 +40,7 @@ fn main() -> eframe::Result {
             .with_visible(!smoke)
             .with_active(!smoke),
         renderer,
+        wgpu_options: stillroom::rendering::configuration(),
         ..Default::default()
     };
     eframe::run_native(

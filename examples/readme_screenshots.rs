@@ -22,6 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_visible(false)
             .with_active(false),
         renderer: stillroom::rendering::renderer(std::env::args().skip(2))?,
+        wgpu_options: stillroom::rendering::configuration(),
         ..Default::default()
     };
     eframe::run_native(

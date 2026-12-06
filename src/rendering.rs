@@ -30,6 +30,23 @@ pub fn renderer(args: impl IntoIterator<Item = String>) -> Result<Renderer, Stri
     Ok(selected)
 }
 
+/// Use the operating system's native modern API, rather than selecting between
+/// Vulkan and DX12 on Windows based on adapter enumeration order.
+pub fn configuration() -> eframe::egui_wgpu::WgpuConfiguration {
+    let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::default();
+    setup.instance_descriptor.backends = if cfg!(target_os = "windows") {
+        wgpu::Backends::DX12
+    } else if cfg!(target_os = "macos") {
+        wgpu::Backends::METAL
+    } else {
+        wgpu::Backends::VULKAN
+    };
+    eframe::egui_wgpu::WgpuConfiguration {
+        wgpu_setup: setup.into(),
+        ..Default::default()
+    }
+}
+
 pub fn report(cc: &eframe::CreationContext<'_>) {
     if let Some(state) = &cc.wgpu_render_state {
         let info = state.adapter.get_info();
@@ -55,6 +72,17 @@ mod tests {
         assert_eq!(select(&["--renderer=wgpu"]).unwrap(), Renderer::Wgpu);
         assert!(select(&["--renderer=unknown"]).is_err());
         assert!(select(&["--renderer"]).is_err());
+        let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = configuration().wgpu_setup else {
+            panic!("Launch must create its own renderer");
+        };
+        let expected = if cfg!(target_os = "windows") {
+            wgpu::Backends::DX12
+        } else if cfg!(target_os = "macos") {
+            wgpu::Backends::METAL
+        } else {
+            wgpu::Backends::VULKAN
+        };
+        assert_eq!(setup.instance_descriptor.backends, expected);
     }
     #[test]
     fn opengl_is_explicit_and_unavailable_builds_report_an_error() {
