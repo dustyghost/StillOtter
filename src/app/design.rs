@@ -93,3 +93,12 @@ pub fn toggle(ui: &mut egui::Ui, label: &str, active: bool) -> egui::Response {
             .stroke(Stroke::new(1., if active { ACCENT } else { LINE })),
     )
 }
+
+/// Small, consistently placed per-control reset; defaults remain visible but disabled.
+pub fn reset(ui: &mut egui::Ui, changed: bool, description: &str) -> egui::Response {
+    ui.add_enabled(
+        changed,
+        egui::Button::new(egui::RichText::new("Reset").size(11.)).frame(false),
+    )
+    .on_hover_text(description)
+}

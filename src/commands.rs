@@ -21,6 +21,7 @@ pub enum Edit {
         points: Option<Vec<Point>>,
     },
     Add(Vec<Reference>),
+    Arrange(Vec<(String, Point)>),
     Remove(String),
     Front(String),
     Back(String),
@@ -48,6 +49,20 @@ impl Editor {
         let front = matches!(&edit, Edit::Front(_));
         match edit {
             Edit::Add(items) => next.images.extend(items),
+            Edit::Arrange(centers) => {
+                let mut seen = std::collections::HashSet::new();
+                for (id, center) in centers {
+                    if !seen.insert(id.clone()) {
+                        return Err("Duplicate arranged image".into());
+                    }
+                    let image = next
+                        .images
+                        .iter_mut()
+                        .find(|i| i.id == id)
+                        .ok_or("Image no longer exists")?;
+                    image.center = center;
+                }
+            }
             Edit::Remove(id) => next.images.retain(|i| i.id != id),
             Edit::Rename(name) => next.name = name,
             Edit::Front(id) | Edit::Back(id) => {

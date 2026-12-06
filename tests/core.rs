@@ -406,3 +406,116 @@ fn repeated_local_save_replaces_atomically_and_unicode_export_reopens() {
     );
     std::fs::remove_dir_all(dir.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn auto_arrangement_uses_visible_alpha_lasso_and_rotated_bounds() {
+    use stillroom::arrangement;
+    let mut image = image::RgbaImage::from_pixel(100, 100, image::Rgba([0, 0, 0, 0]));
+    for y in 10..90 {
+        for x in 70..90 {
+            image.put_pixel(x, y, image::Rgba([200, 100, 50, 255]));
+        }
+    }
+    let mut bytes = Cursor::new(vec![]);
+    image.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+    let mut a = reference();
+    a.data = Arc::new(bytes.into_inner());
+    a.size = Point::new(1000., 1000.);
+    a.angle = 0.;
+    let alpha = imaging::visible_bounds(&a).unwrap().unwrap();
+    assert!((alpha.width() - 200.).abs() < 0.01);
+    assert!((alpha.height() - 800.).abs() < 0.01);
+    a.clip = Some(vec![
+        Point::new(0.75, 0.2),
+        Point::new(0.85, 0.2),
+        Point::new(0.85, 0.8),
+        Point::new(0.75, 0.8),
+    ]);
+    a.angle = std::f32::consts::FRAC_PI_2;
+    let clipped = imaging::visible_bounds(&a).unwrap().unwrap();
+    assert!((clipped.width() - 600.).abs() < 0.01);
+    assert!((clipped.height() - 100.).abs() < 0.01);
+    let items = vec![
+        ("a".into(), clipped),
+        ("b".into(), clipped),
+        ("c".into(), clipped),
+    ];
+    let layout = arrangement::pack(&items, 2., 20.).unwrap();
+    let again = arrangement::pack(&items, 2., 20.).unwrap();
+    assert_eq!(layout.centers, again.centers);
+    let bounds: Vec<_> = layout
+        .centers
+        .iter()
+        .map(|(_, p)| arrangement::Bounds {
+            min: Point::new(p.x + clipped.min.x, p.y + clipped.min.y),
+            max: Point::new(p.x + clipped.max.x, p.y + clipped.max.y),
+        })
+        .collect();
+    for (n, a) in bounds.iter().enumerate() {
+        for b in &bounds[n + 1..] {
+            assert!(
+                a.max.x + 19.99 <= b.min.x
+                    || b.max.x + 19.99 <= a.min.x
+                    || a.max.y + 19.99 <= b.min.y
+                    || b.max.y + 19.99 <= a.min.y
+            );
+        }
+    }
+    assert!(
+        layout.bounds.width() * layout.bounds.height() < 800_000.,
+        "Visible area should pack much tighter than the three 1000 × 1000 source rectangles"
+    );
+    let mask = imaging::AlphaMask::from_image(&image);
+    assert!(!mask.contains(Point::new(0.2, 0.5)));
+    assert!(mask.contains(Point::new(0.8, 0.5)));
+    assert!(arrangement::pack(&[], 1., 20.).is_err());
+}
+
+#[test]
+fn auto_arrangement_is_one_transaction_and_preserves_image_edits() {
+    let mut b = board();
+    let mut second = reference();
+    second.id = id();
+    b.images.push(second);
+    let old = b.clone();
+    let mut editor = Editor::new(b);
+    editor
+        .execute(Edit::Arrange(
+            old.images
+                .iter()
+                .enumerate()
+                .map(|(n, i)| (i.id.clone(), Point::new(n as f32 * 700., 0.)))
+                .collect(),
+        ))
+        .unwrap();
+    assert_eq!(editor.revision, 1);
+    for (a, b) in editor.board.images.iter().zip(&old.images) {
+        assert_eq!(a.id, b.id);
+        assert_eq!(a.angle, b.angle);
+        assert_eq!(a.size, b.size);
+        assert_eq!(a.filters, b.filters);
+        assert_eq!(a.clip, b.clip);
+        assert_eq!(a.data, b.data);
+    }
+    editor.undo();
+    for (a, b) in editor.board.images.iter().zip(&old.images) {
+        assert_eq!(a.center, b.center);
+    }
+    editor.redo();
+    let revision = editor.revision;
+    assert!(
+        editor
+            .execute(Edit::Arrange(vec![(
+                old.images[0].id.clone(),
+                Point::new(f32::NAN, 0.)
+            )]))
+            .is_err()
+    );
+    assert_eq!(editor.revision, revision);
+    assert!(
+        editor
+            .execute(Edit::Arrange(vec![("missing".into(), Point::default())]))
+            .is_err()
+    );
+    assert_eq!(editor.revision, revision);
+}

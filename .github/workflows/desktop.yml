@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           for renderer in wgpu opengl; do
-            for scene in selected focus; do
+            for scene in selected focus arranged; do
               xvfb-run -a env -u WAYLAND_DISPLAY WGPU_BACKEND=vulkan LIBGL_ALWAYS_SOFTWARE=1 STILLROOM_SMOKE_SCENE=$scene STILLROOM_SMOKE_SCREENSHOT=/tmp/stillotter-$renderer-$scene.png target/release/stillotter --smoke-test --renderer=$renderer | tee /tmp/stillotter-$renderer-$scene.log
               grep -q STILLROOM_GUI_SMOKE_OK /tmp/stillotter-$renderer-$scene.log
               if [ "$renderer" = wgpu ]; then

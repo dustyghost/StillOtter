@@ -1,5 +1,38 @@
 use super::*;
 impl Studio {
+    pub(super) fn auto_arrange(&mut self) {
+        if self.busy || self.arranging {
+            return;
+        }
+        self.commit_filters();
+        let Some(editor) = &self.editor else { return };
+        if editor.board.images.len() < 2 {
+            return;
+        }
+        let board = editor.board.clone();
+        let revision = editor.revision;
+        let aspect = (self.canvas_rect.width() / self.canvas_rect.height().max(1.)).clamp(0.3, 4.);
+        self.arranging = true;
+        self.status = "Arranging visible image areas…".into();
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let result = (|| {
+                let mut bounds = vec![];
+                for image in &board.images {
+                    if let Some(b) = imaging::visible_bounds(image)? {
+                        bounds.push((image.id.clone(), b));
+                    }
+                }
+                crate::arrangement::pack(&bounds, aspect, 20.)
+            })();
+            let _ = tx.send(Message::Arranged {
+                id: board.id,
+                revision,
+                result,
+            });
+        });
+    }
+
     pub(super) fn choose(&mut self, kind: Kind) {
         if self.busy {
             return;
@@ -246,6 +279,49 @@ impl Studio {
                 self.busy = false;
             }
             match m {
+                Message::Arranged {
+                    id,
+                    revision,
+                    result,
+                } => {
+                    self.arranging = false;
+                    if !self.editor.as_ref().is_some_and(|e| e.board.id == id) {
+                        continue;
+                    }
+                    if self.editor.as_ref().is_some_and(|e| e.revision != revision)
+                        || ctx.input(|i| i.pointer.any_down())
+                        || self.drag.is_some()
+                        || self.draft.is_some()
+                        || self.filter_draft.is_some()
+                        || self.busy
+                        || self.quit_after_save
+                    {
+                        self.status =
+                            "Board changed while arranging — choose Auto arrange again".into();
+                        continue;
+                    }
+                    match result {
+                        Ok(layout) => {
+                            let changed = self.editor.as_ref().is_some_and(|e| {
+                                layout.centers.iter().any(|(id, p)| {
+                                    e.board.images.iter().any(|i| &i.id == id && i.center != *p)
+                                })
+                            });
+                            if changed {
+                                self.edit(Edit::Arrange(layout.centers));
+                            }
+                            self.view.fit_bounds(
+                                layout.bounds.min,
+                                layout.bounds.max,
+                                Point::new(self.canvas_rect.width(), self.canvas_rect.height()),
+                            );
+                            self.fit_next = false;
+                            self.status =
+                                "Arranged visible image areas · Undo restores the layout".into();
+                        }
+                        Err(error) => self.fail(error),
+                    }
+                }
                 Message::Deleted(result) => match result {
                     Ok(receipt) => {
                         let id = &receipt.entry.id;

@@ -339,6 +339,16 @@ impl Studio {
             ui.label("Rotation");
             let mut angle = i.angle.to_degrees();
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if design::reset(ui, i.angle != 0., "Reset rotation to 0°").clicked() {
+                    self.commit_filters();
+                    self.edit(Edit::Transform {
+                        id: i.id.clone(),
+                        center: i.center,
+                        size: i.size,
+                        angle: 0.,
+                    });
+                    angle = 0.;
+                }
                 if ui
                     .add(
                         egui::DragValue::new(&mut angle)
@@ -370,16 +380,56 @@ impl Studio {
         let mut f = self.filter_draft.unwrap_or(i.filters);
         let mut changed = false;
         let mut commit = false;
-        for (label, value, range, unit, multiplier) in [
-            ("Black & white", &mut f.grayscale, 0. ..=1., "%", 100.),
-            ("Hue", &mut f.hue, -180. ..=180., "°", 1.),
-            ("Saturation", &mut f.saturation, 0. ..=2., "%", 100.),
-            ("Contrast", &mut f.contrast, 0. ..=2., "%", 100.),
-            ("Brightness", &mut f.brightness, 0. ..=2., "%", 100.),
+        let defaults = Filters::default();
+        for (label, value, range, unit, multiplier, default) in [
+            (
+                "Black & white",
+                &mut f.grayscale,
+                0. ..=1.,
+                "%",
+                100.,
+                defaults.grayscale,
+            ),
+            ("Hue", &mut f.hue, -180. ..=180., "°", 1., defaults.hue),
+            (
+                "Saturation",
+                &mut f.saturation,
+                0. ..=2.,
+                "%",
+                100.,
+                defaults.saturation,
+            ),
+            (
+                "Contrast",
+                &mut f.contrast,
+                0. ..=2.,
+                "%",
+                100.,
+                defaults.contrast,
+            ),
+            (
+                "Brightness",
+                &mut f.brightness,
+                0. ..=2.,
+                "%",
+                100.,
+                defaults.brightness,
+            ),
         ] {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(label).size(12.));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if design::reset(
+                        ui,
+                        *value != default,
+                        &format!("Reset {label} to {:.0}{unit}", default * multiplier),
+                    )
+                    .clicked()
+                    {
+                        *value = default;
+                        changed = true;
+                        commit = true;
+                    }
                     ui.label(
                         egui::RichText::new(format!("{:.0}{unit}", *value * multiplier))
                             .size(11.)

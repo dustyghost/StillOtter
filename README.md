@@ -12,8 +12,9 @@ No accounts, cloud storage or remote image fetching. Your boards and images stay
 
 - Open multiple PNG, JPEG, WebP, GIF (first frame) or BMP images, or paste a copied image/screenshot.
 - Move, rotate and resize references, with front/back layer ordering.
+- Auto arrange packs visible image bounds with a small gap, accounting for lasso cutouts, source transparency and rotation. It preserves image sizes, filters and layer order, and is undone in one step.
 - Draw non-destructive lasso cutouts that remain aligned after rotation and resizing; reset them at any time.
-- Adjust grayscale, hue, saturation, contrast and brightness independently per image.
+- Adjust grayscale, hue, saturation, contrast and brightness independently per image. Reset beside each control restores only that setting; rotation has its own reset to 0°. All resets support undo/redo.
 - Browse boards with thumbnail previews, create, rename, import, export and close boards.
 - Quiet background autosave after a 30-second editing pause, without disabling editing.
 - Export portable `.moodboard` files with original image bytes embedded. Import always creates a copy; exports never overwrite an existing file.
@@ -92,6 +93,7 @@ Use **Cmd** instead of **Ctrl** for paste, save, undo and redo on macOS. Visible
 | Add references | Add images, Paste image or Ctrl+V |
 | Manage boards | Boards opens the library; Board menu contains New, Import, Rename and Close |
 | Save portable file | Save file or Ctrl+S |
+| Auto arrange | Auto arrange in the canvas toolbar; Undo restores the previous layout |
 | Move an image | Drag the image |
 | Resize / rotate | Corner handles / round handle above the selection |
 | Keep part of an image | Draw lasso, trace the part to keep, then release |
@@ -107,6 +109,8 @@ Use **Cmd** instead of **Ctrl** for paste, save, undo and redo on macOS. Visible
 | Cancel / deselect | Esc |
 
 Focus mode hides panels, toolbars, grid and selection handles. Dragging pans rather than edits. Text fields retain normal keyboard editing and paste. With image-only clipboards, the Linux shortcut bridge handles Ctrl+V on key release because egui-winit consumes the press for text paste; Paste image performs the same action.
+
+Auto arrange measures bounded raster previews (up to 768 px) to include transparency and cutouts; extremely fine edges can differ by about a preview pixel. It packs bounding rectangles, so irregular cutouts can retain space inside their outline. Fully transparent references are left in place. Measurements run in the background; if the board changes before they finish, the layout is discarded so edits are preserved.
 
 ## Boards, saving and privacy
 
@@ -133,7 +137,7 @@ cargo fmt --check
 cargo test --release --locked -j 1 -- --test-threads=1
 ```
 
-The current suite has 35 tests covering model/history, image-local geometry, rotated/scaled lasso input, filters, layer ordering, keyboard focus, anchored zoom, synthetic touch input, focus mode, quiet autosave scheduling, concurrent-edit/save ordering, safe switching/closing, deletion confirmation and restore, malformed files, legacy formats, previews, portable image independence, native data-directory rules, repeated replacement saves and Unicode filenames. The same suite runs on every CI platform; these tests never open file pickers or exercise the physical clipboard.
+The current suite has 42 tests covering model/history, image-local geometry, rotated/scaled lasso input, filters, layer ordering, keyboard focus, anchored zoom, synthetic touch input, focus mode, quiet autosave scheduling, concurrent-edit/save ordering, safe switching/closing, deletion confirmation and restore, malformed files, legacy formats, previews, portable image independence, native data-directory rules, repeated replacement saves and Unicode filenames. The same suite runs on every CI platform; these tests never open file pickers or exercise the physical clipboard.
 
 Earlier OpenGL rendering and actual window titles were checked with generated assets on an isolated X11 virtual display at 944 × 1022 pixels / 175% scaling and 1440 × 900 / 100%. Tests use disposable directories, not personal boards. The renderer workflow now checks actual wgpu/Vulkan and explicit OpenGL framebuffer capture for selected-image and focus scenes on an isolated Linux display, plus a build without the OpenGL feature. These software-rendered checks do not replace physical GPU, device or desktop-protocol testing. Native Metal/DX12 desktop rendering remains manually unverified.
 
@@ -145,7 +149,7 @@ env -u WAYLAND_DISPLAY \
   ./target/release/stillotter --smoke-test
 ```
 
-On Linux, the smoke entry point requires explicit X11 because this Wayland backend cannot guarantee hidden windows. Native smoke capture has only been verified on Linux. It creates an invisible, inactive window and a disposable library, captures its native framebuffer, then exits. `STILLROOM_SMOKE_SCENE` accepts `empty`, `selected`, `unselected`, `library`, `focus` and `delete`; `STILLROOM_SMOKE_SIZE` accepts sizes such as `1440x900`.
+On Linux, the smoke entry point requires explicit X11 because this Wayland backend cannot guarantee hidden windows. Native smoke capture has only been verified on Linux. It creates an invisible, inactive window and a disposable library, captures its native framebuffer, then exits. `STILLROOM_SMOKE_SCENE` accepts `empty`, `selected`, `unselected`, `library`, `focus`, `arranged` and `delete`; `STILLROOM_SMOKE_SIZE` accepts sizes such as `1440x900`.
 
 ## Structure
 
@@ -156,6 +160,7 @@ On Linux, the smoke entry point requires explicit X11 because this Wayland backe
 | `imaging.rs` | Bounded raster decoding, filters, alpha masks and previews |
 | `persistence.rs` | Local library, portable files and atomic writes |
 | `trash.rs` | Reversible board deletion and restore without overwriting files |
+| `arrangement.rs` | Compact packing of visible bounds, independent of UI and decoding |
 | `viewport.rs` | Framework-independent pan/zoom and resize geometry |
 | `app.rs`, `app/jobs.rs` | Application state, background jobs and safe transitions |
 | `app/design.rs`, `app/workspace.rs` | Design tokens, controls, tool groups and empty canvas |

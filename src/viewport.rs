@@ -37,7 +37,7 @@ impl Viewport {
             self.zoom = 1.;
             return;
         }
-        let pts: Vec<_> = b.images.iter().flat_map(|i| i.corners()).collect();
+        let pts: Vec<_> = b.images.iter().flat_map(|i| i.visible_outline()).collect();
         let min = Point::new(
             pts.iter().map(|p| p.x).fold(f32::INFINITY, f32::min),
             pts.iter().map(|p| p.y).fold(f32::INFINITY, f32::min),
@@ -46,6 +46,9 @@ impl Viewport {
             pts.iter().map(|p| p.x).fold(f32::NEG_INFINITY, f32::max),
             pts.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max),
         );
+        self.fit_bounds(min, max, size);
+    }
+    pub fn fit_bounds(&mut self, min: Point, max: Point, size: Point) {
         self.zoom = ((size.x - 100.) / (max.x - min.x).max(1.))
             .min((size.y - 100.) / (max.y - min.y).max(1.))
             .clamp(0.03, 3.);
