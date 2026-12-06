@@ -1,0 +1,24 @@
+# Build products and machine-local executables
+/target/
+/stillroom
+/stillotter
+/stillotter-updated
+/stillotter-background-save
+
+# Personal boards, temporary writes and local data
+*.moodboard
+.stillroom-*.tmp
+.trash/
+.env
+.env.*
+
+# Machine-specific development reports and captures
+/POLISH-CHECKS.md
+/SAVING-DELETION.md
+/TESTING.md
+/Stillroom.desktop
+/StillOtter.desktop
+/focus-preview.png
+/smoke-preview.png
+/polish-previews/
+/saving-delete-previews/
