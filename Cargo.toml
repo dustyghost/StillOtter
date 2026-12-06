@@ -12,8 +12,13 @@ license = "GPL-3.0-only"
 name = "stillotter"
 path = "src/main.rs"
 
+[features]
+default = ["opengl"]
+opengl = ["eframe/glow"]
+
 [dependencies]
-eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"] }
+wgpu = { version = "=27.0.1", default-features = false, features = ["std", "wgsl", "vulkan", "metal", "dx12"] }
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_json = "1.0"

@@ -4,6 +4,13 @@
 )]
 use stillroom::app::Studio;
 fn main() -> eframe::Result {
+    let renderer = match stillroom::rendering::renderer(std::env::args().skip(1)) {
+        Ok(renderer) => renderer,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    };
     let smoke = std::env::args().any(|a| a == "--smoke-test");
     #[cfg(target_os = "linux")]
     if smoke && std::env::var_os("WAYLAND_DISPLAY").is_some() {
@@ -32,12 +39,16 @@ fn main() -> eframe::Result {
             .with_min_inner_size(if smoke { [320., 300.] } else { [900., 600.] })
             .with_visible(!smoke)
             .with_active(!smoke),
-        renderer: eframe::Renderer::Glow,
+        renderer,
+        wgpu_options: stillroom::rendering::configuration(),
         ..Default::default()
     };
     eframe::run_native(
         "StillOtter",
         options,
-        Box::new(move |cc| Ok(Box::new(Studio::new(cc, smoke)))),
+        Box::new(move |cc| {
+            stillroom::rendering::report(cc);
+            Ok(Box::new(Studio::new(cc, smoke)))
+        }),
     )
 }

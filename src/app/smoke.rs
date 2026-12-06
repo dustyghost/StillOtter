@@ -132,11 +132,13 @@ impl Studio {
                     image.height() as u32,
                     image::ColorType::Rgba8,
                 ) {
-                    eprintln!("Screenshot write failed: {e}");
+                    eprintln!("STILLROOM_GUI_SMOKE_FAILED: screenshot write failed: {e}");
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    return;
                 }
             }
             println!(
-                "STILLROOM_GUI_SMOKE_OK: native OpenGL rendered {} frames and captured {}×{} pixels",
+                "STILLROOM_GUI_SMOKE_OK: native renderer rendered {} frames and captured {}×{} pixels",
                 self.frames,
                 image.width(),
                 image.height()
