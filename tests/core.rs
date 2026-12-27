@@ -27,6 +27,7 @@ fn reference() -> Reference {
         center: Point::new(100., 200.),
         size: Point::new(480., 320.),
         angle: 0.7,
+        locked: false,
         clip: None,
         filters: Filters::default(),
     }
@@ -518,4 +519,42 @@ fn auto_arrangement_is_one_transaction_and_preserves_image_edits() {
             .is_err()
     );
     assert_eq!(editor.revision, revision);
+}
+
+#[test]
+fn lock_survives_save_and_rejects_transforms_without_history_changes() {
+    let mut e = Editor::new(board());
+    let id = e.board.images[0].id.clone();
+    let mut legacy = serde_json::to_value(&e.board).unwrap();
+    legacy["images"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("locked");
+    assert!(!serde_json::from_value::<Board>(legacy).unwrap().images[0].locked);
+    e.execute(Edit::SetLocked {
+        id: id.clone(),
+        locked: true,
+    })
+    .unwrap();
+    let path = temp().join("locked.moodboard");
+    persistence::write_board(&path, &e.board, false).unwrap();
+    assert!(persistence::read_board(&path).unwrap().images[0].locked);
+    let to = Point::new(3., 4.);
+    for edit in [
+        Edit::Move { id: id.clone(), to },
+        Edit::Transform {
+            id: id.clone(),
+            center: to,
+            size: Point::new(200., 200.),
+            angle: 1.,
+        },
+        Edit::Arrange(vec![(id.clone(), to)]),
+    ] {
+        assert!(e.execute(edit).is_err());
+    }
+    assert_eq!(e.revision, 1);
+    e.undo();
+    assert!(!e.board.images[0].locked);
+    e.redo();
+    assert!(e.board.images[0].locked);
 }

@@ -306,6 +306,20 @@ impl Studio {
                 .small()
                 .color(design::MUTED),
         );
+        let mut locked = i.locked;
+        if ui
+            .checkbox(&mut locked, "Lock position")
+            .on_hover_text("Prevent moving, rotating and resizing. Drag to pan, scroll to zoom.")
+            .changed()
+        {
+            self.commit_filters();
+            self.draft = None;
+            self.drag = None;
+            self.edit(Edit::SetLocked {
+                id: i.id.clone(),
+                locked,
+            });
+        }
         design::section(ui, "SHAPE");
         ui.horizontal(|ui| {
             if design::toggle(ui, "Draw lasso", self.lasso).clicked() {
@@ -336,6 +350,9 @@ impl Studio {
         );
         ui.add_space(5.);
         ui.horizontal(|ui| {
+            if locked {
+                ui.disable();
+            }
             ui.label("Rotation");
             let mut angle = i.angle.to_degrees();
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -546,8 +563,8 @@ impl Studio {
                     }
                 });
         }
-        egui::Window::new("Controls & keeping your boards").open(&mut self.help).default_width(490.).show(ctx,|ui|{ui.heading("Arrange your references");ui.label("Open PNG, JPEG, WebP, GIF or BMP images with Images, or paste a copied image with Paste image or the paste shortcut (Cmd+V on Mac, Ctrl+V elsewhere). Native Wayland file drops are unavailable; use Add images on Wayland. Drag to move; corner handles resize; the round handle rotates. Send back / Bring front changes stacking.");ui.label("Draw lasso: trace around the visible part to keep, then release. The cutout stays attached through rotation and scale. Draw again to replace; Reset cutout restores the original.");ui.separator();ui.label("Focus view (F) hides all chrome, the grid and editing handles. F or Esc returns; double-click / double-tap also exits. Focus mode pans instead of editing images.
+        egui::Window::new("Controls & keeping your boards").open(&mut self.help).default_width(490.).show(ctx,|ui|{ui.heading("Arrange your references");ui.label("Open PNG, JPEG, WebP, GIF or BMP images with Images, or paste a copied image with Paste image or the paste shortcut (Cmd+V on Mac, Ctrl+V elsewhere). Native Wayland file drops are unavailable; use Add images on Wayland. Drag to move; corner handles resize; the round handle rotates. Lock position freezes movement, rotation and size. Lock all affects current images only. New images start unlocked. Unlock all restores movement across the board. Drag a locked image to pan. Auto arrange moves only unlocked images. Send back / Bring front changes stacking.");ui.label("Draw lasso: trace around the visible part to keep, then release. The cutout stays attached through rotation and scale. Draw again to replace; Reset cutout restores the original.");ui.separator();ui.label("Focus view (F) hides all chrome, the grid and editing handles. F or Esc returns; double-click / double-tap also exits. Focus mode pans instead of editing images.
 
-Space + drag / middle drag: pan. Wheel: zoom at pointer. Shift + wheel: pan. Touchscreen pan/pinch handlers are implemented, but not tested on physical hardware. Linux trackpad pinch is not delivered by this window backend; use Ctrl+wheel or the visible zoom controls.");ui.label("+ / − zoom · 0 fit · Arrow keys move selection (Shift = 10 px), or pan with no selection · Delete remove · Cmd/Ctrl+Z undo · Cmd/Ctrl+Shift+Z redo · Esc cancel / deselect · Cmd/Ctrl+S Save file.");ui.separator();ui.label("Changes autosave quietly after a 30-second pause, without disabling editing. Switching boards waits for a successful local save. Save file creates a portable .moodboard with original images embedded; exports never overwrite an existing file. Import always creates a copy.");ui.label("Local library: Linux ~/.local/share/stillroom (or XDG_DATA_HOME); Windows Local AppData/StillOtter; macOS ~/Library/Application Support/StillOtter. STILLROOM_DATA_DIR overrides the location. Keep file backups. No network, accounts, or cloud services. Image data limit: 20 MB each / 64 MB per board, 100 images. Display previews are reduced to 1280 px (768 px on larger boards); originals remain in the portable file.");});
+Space + drag / middle drag: pan. Wheel: zoom at pointer. Shift + wheel: pan. Touchscreen pan/pinch handlers are implemented, but not tested on physical hardware. Linux trackpad pinch is not delivered by this window backend; use Ctrl+wheel or the visible zoom controls.");ui.label("+ / − zoom · 0 fit · Arrow keys move selection (Shift = 10 px), or pan with a locked image or no selection · Delete remove · Cmd/Ctrl+Z undo · Cmd/Ctrl+Shift+Z redo · Esc cancel / deselect · Cmd/Ctrl+S Save file.");ui.separator();ui.label("Changes autosave quietly after a 30-second pause, without disabling editing. Switching boards waits for a successful local save. Save file creates a portable .moodboard with original images embedded; exports never overwrite an existing file. Import always creates a copy.");ui.label("Local library: Linux ~/.local/share/stillroom (or XDG_DATA_HOME); Windows Local AppData/StillOtter; macOS ~/Library/Application Support/StillOtter. STILLROOM_DATA_DIR overrides the location. Keep file backups. No network, accounts, or cloud services. Image data limit: 20 MB each / 64 MB per board, 100 images. Display previews are reduced to 1280 px (768 px on larger boards); originals remain in the portable file.");});
     }
 }

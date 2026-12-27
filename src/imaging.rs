@@ -54,6 +54,7 @@ pub fn from_file(path: &Path, center: Point) -> Result<Reference, String> {
         center,
         size: Point::new(img.width() as f32 * scale, img.height() as f32 * scale),
         angle: 0.,
+        locked: false,
         clip: None,
         filters: Filters::default(),
     })

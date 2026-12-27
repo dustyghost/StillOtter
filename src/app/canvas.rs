@@ -159,15 +159,17 @@ impl Studio {
                 for k in 0..4 {
                     painter.line_segment([hs[k], hs[(k + 1) % 4]], stroke);
                 }
-                painter.line_segment(
-                    [
-                        self.screen_pos(i.local_to_world(Point::new(0.5, 0.))),
-                        hs[4],
-                    ],
-                    stroke,
-                );
-                for h in hs {
-                    painter.circle(h, 4.5, design::PANEL, stroke);
+                if !i.locked {
+                    painter.line_segment(
+                        [
+                            self.screen_pos(i.local_to_world(Point::new(0.5, 0.))),
+                            hs[4],
+                        ],
+                        stroke,
+                    );
+                    for h in hs {
+                        painter.circle(h, 4.5, design::PANEL, stroke);
+                    }
                 }
                 if let Some(Drag::Lasso { points }) = &self.drag {
                     let pts: Vec<_> = points
@@ -297,7 +299,7 @@ impl Studio {
                     return;
                 }
             }
-            if let Some(i) = self.selected_image() {
+            if let Some(i) = self.selected_image().filter(|i| !i.locked) {
                 if let Some(k) = self.handles(&i).iter().position(|p| p.distance(pos) < 13.) {
                     self.drag = Some(if k == 4 {
                         Drag::Rotate {
@@ -326,7 +328,7 @@ impl Studio {
                     })
                     .cloned();
             self.set_selection(hit.as_ref().map(|i| i.id.clone()));
-            self.drag = Some(if let Some(original) = hit {
+            self.drag = Some(if let Some(original) = hit.filter(|i| !i.locked) {
                 Drag::Move {
                     start: world,
                     original,
@@ -500,7 +502,7 @@ impl Studio {
                     _ => (0., 0.),
                 };
                 if dx != 0. || dy != 0. {
-                    if let Some(i) = self.selected_image() {
+                    if let Some(i) = self.selected_image().filter(|i| !i.locked) {
                         let s = if modifiers.shift { 10. } else { 1. };
                         self.edit(Edit::Move {
                             id: i.id,

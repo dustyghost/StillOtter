@@ -83,6 +83,8 @@ pub struct Reference {
     pub center: Point,
     pub size: Point,
     pub angle: f32,
+    #[serde(default)]
+    pub locked: bool,
     pub clip: Option<Vec<Point>>,
     pub filters: Filters,
 }

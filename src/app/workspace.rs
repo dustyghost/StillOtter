@@ -43,6 +43,7 @@ impl Studio {
         });
     }
     pub(super) fn workspace_tools(&mut self, ui: &mut egui::Ui) {
+        let count = self.editor.as_ref().map_or(0, |e| e.board.images.len());
         egui::Frame::new()
             .inner_margin(egui::Margin::symmetric(12, 7))
             .show(ui, |ui| {
@@ -52,7 +53,6 @@ impl Studio {
                         .as_ref()
                         .map(|e| e.board.name.as_str())
                         .unwrap_or("Untitled board");
-                    let count = self.editor.as_ref().map_or(0, |e| e.board.images.len());
                     ui.allocate_ui_with_layout(
                         Vec2::new(ui.available_width().min(180.), 24.),
                         egui::Layout::left_to_right(egui::Align::Center),
@@ -98,10 +98,25 @@ impl Studio {
                         self.last_edit = Instant::now();
                     }
                     ui.separator();
-                    if ui.add_enabled(!self.arranging && !self.busy && self.editor.as_ref().is_some_and(|e| e.board.images.len() > 1),
+                    let locked = self.editor.as_ref().map_or(0, |e| {
+                        e.board.images.iter().filter(|i| i.locked).count()
+                    });
+                    if ui.add_enabled(!self.arranging && !self.busy && count > 1 && locked < count,
                         egui::Button::new(if self.arranging { "Arranging…" } else { "Auto arrange" }).frame(false))
-                        .on_hover_text("Pack visible image areas, accounting for cutouts, transparency and rotation. Undo restores the layout.").clicked() {
+                        .on_hover_text("Pack unlocked images beside locked images, accounting for cutouts, transparency and rotation. Undo restores the layout.").clicked() {
                         self.auto_arrange();
+                    }
+                    for (label, lock, enabled, hint) in [
+                        ("Lock all", true, locked < count, "Lock current images in place. New images stay movable."),
+                        ("Unlock all", false, locked > 0, "Allow moving, resizing and rotating every image on this board."),
+                    ] {
+                        if ui.add_enabled(enabled && !self.busy, egui::Button::new(label).frame(false))
+                            .on_hover_text(hint).clicked() {
+                            self.commit_filters();
+                            self.draft = None;
+                            self.drag = None;
+                            self.edit(Edit::SetAllLocked(lock));
+                        }
                     }
                     if design::quiet(ui, "Paste image")
                         .on_hover_text(format!(

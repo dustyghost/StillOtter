@@ -12,6 +12,18 @@ impl Bounds {
     pub fn height(self) -> f32 {
         self.max.y - self.min.y
     }
+    pub fn translated(self, by: Point) -> Self {
+        Self {
+            min: Point::new(self.min.x + by.x, self.min.y + by.y),
+            max: Point::new(self.max.x + by.x, self.max.y + by.y),
+        }
+    }
+    pub fn union(self, other: Self) -> Self {
+        Self {
+            min: Point::new(self.min.x.min(other.min.x), self.min.y.min(other.min.y)),
+            max: Point::new(self.max.x.max(other.max.x), self.max.y.max(other.max.y)),
+        }
+    }
     fn separated(self, other: Self, gap: f32) -> bool {
         self.max.x + gap <= other.min.x
             || other.max.x + gap <= self.min.x

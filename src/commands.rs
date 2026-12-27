@@ -2,6 +2,11 @@
 use crate::domain::*;
 #[derive(Clone, Debug)]
 pub enum Edit {
+    SetAllLocked(bool),
+    SetLocked {
+        id: String,
+        locked: bool,
+    },
     Move {
         id: String,
         to: Point,
@@ -48,6 +53,14 @@ impl Editor {
         let mut next = self.board.clone();
         let front = matches!(&edit, Edit::Front(_));
         match edit {
+            Edit::SetAllLocked(locked) => {
+                if next.images.iter().all(|image| image.locked == locked) {
+                    return Ok(());
+                }
+                for image in &mut next.images {
+                    image.locked = locked;
+                }
+            }
             Edit::Add(items) => next.images.extend(items),
             Edit::Arrange(centers) => {
                 let mut seen = std::collections::HashSet::new();
@@ -60,6 +73,9 @@ impl Editor {
                         .iter_mut()
                         .find(|i| i.id == id)
                         .ok_or("Image no longer exists")?;
+                    if image.locked {
+                        return Err("Unlock the image before moving it".into());
+                    }
                     image.center = center;
                 }
             }
@@ -77,7 +93,8 @@ impl Editor {
             }
             e => {
                 let id = match &e {
-                    Edit::Move { id, .. }
+                    Edit::SetLocked { id, .. }
+                    | Edit::Move { id, .. }
                     | Edit::Transform { id, .. }
                     | Edit::Filters { id, .. }
                     | Edit::Clip { id, .. } => id,
@@ -89,6 +106,10 @@ impl Editor {
                     .find(|i| &i.id == id)
                     .ok_or("Image no longer exists")?;
                 match e {
+                    Edit::SetLocked { locked, .. } => i.locked = locked,
+                    Edit::Move { .. } | Edit::Transform { .. } if i.locked => {
+                        return Err("Unlock the image before transforming it".into());
+                    }
                     Edit::Move { to, .. } => i.center = to,
                     Edit::Transform {
                         center,

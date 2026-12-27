@@ -31,6 +31,7 @@ impl Studio {
                 center: Point::new((n as f32 - 1.) * 280., if n == 1 { -25. } else { 25. }),
                 size: Point::new(255., 340.),
                 angle: if n == 0 { -0.12 } else { 0.12 },
+                locked: false,
                 clip: if n == 2 {
                     Some(vec![
                         Point::new(0.2, 0.1),

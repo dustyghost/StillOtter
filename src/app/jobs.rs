@@ -6,7 +6,7 @@ impl Studio {
         }
         self.commit_filters();
         let Some(editor) = &self.editor else { return };
-        if editor.board.images.len() < 2 {
+        if editor.board.images.len() < 2 || editor.board.images.iter().all(|i| i.locked) {
             return;
         }
         let board = editor.board.clone();
@@ -18,12 +18,31 @@ impl Studio {
         std::thread::spawn(move || {
             let result = (|| {
                 let mut bounds = vec![];
+                let mut fixed = vec![];
                 for image in &board.images {
                     if let Some(b) = imaging::visible_bounds(image)? {
-                        bounds.push((image.id.clone(), b));
+                        if image.locked {
+                            fixed.push(b.translated(image.center));
+                        } else {
+                            bounds.push((image.id.clone(), b));
+                        }
                     }
                 }
-                crate::arrangement::pack(&bounds, aspect, 20.)
+                let gap = 20.;
+                let mut layout = crate::arrangement::pack(&bounds, aspect, gap)?;
+                // Keep the packed block clear of all fixed images and fit both groups.
+                if let Some(area) = fixed.into_iter().reduce(crate::arrangement::Bounds::union) {
+                    let offset = Point::new(
+                        area.max.x + gap - layout.bounds.min.x,
+                        area.min.y - layout.bounds.min.y,
+                    );
+                    for (_, center) in &mut layout.centers {
+                        center.x += offset.x;
+                        center.y += offset.y;
+                    }
+                    layout.bounds = area.union(layout.bounds.translated(offset));
+                }
+                Ok(layout)
             })();
             let _ = tx.send(Message::Arranged {
                 id: board.id,

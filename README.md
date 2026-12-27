@@ -95,6 +95,8 @@ Use **Cmd** instead of **Ctrl** for paste, save, undo and redo on macOS. Visible
 | Save portable file | Save file or Ctrl+S |
 | Auto arrange | Auto arrange in the canvas toolbar; Undo restores the previous layout |
 | Move an image | Drag the image |
+| Lock or unlock the board’s current images | Choose **Lock all** or **Unlock all** in the canvas toolbar. New images stay movable. Undo restores the previous locks in one step. |
+| Lock or unlock an image | Select it and toggle **Lock position**. Locking fixes its position, size and rotation. Drag or use arrow keys to pan and scroll to zoom. Auto arrange packs unlocked images beside locked ones. |
 | Resize / rotate | Corner handles / round handle above the selection |
 | Keep part of an image | Draw lasso, trace the part to keep, then release |
 | Restore original outline | Reset cutout |
@@ -137,7 +139,7 @@ cargo fmt --check
 cargo test --release --locked -j 1 -- --test-threads=1
 ```
 
-The current suite has 42 tests covering model/history, image-local geometry, rotated/scaled lasso input, filters, layer ordering, keyboard focus, anchored zoom, synthetic touch input, focus mode, quiet autosave scheduling, concurrent-edit/save ordering, safe switching/closing, deletion confirmation and restore, malformed files, legacy formats, previews, portable image independence, native data-directory rules, repeated replacement saves and Unicode filenames. The same suite runs on every CI platform; these tests never open file pickers or exercise the physical clipboard.
+The current suite has 46 tests covering image locks, model/history, image-local geometry, rotated/scaled lasso input, filters, layer ordering, keyboard focus, anchored zoom, synthetic touch input, focus mode, quiet autosave scheduling, concurrent-edit/save ordering, safe switching/closing, deletion confirmation and restore, malformed files, legacy formats, previews, portable image independence, native data-directory rules, repeated replacement saves and Unicode filenames. The same suite runs on every CI platform; these tests never open file pickers or exercise the physical clipboard.
 
 Earlier OpenGL rendering and actual window titles were checked with generated assets on an isolated X11 virtual display at 944 × 1022 pixels / 175% scaling and 1440 × 900 / 100%. Tests use disposable directories, not personal boards. The renderer workflow now checks actual wgpu/Vulkan and explicit OpenGL framebuffer capture for selected-image and focus scenes on an isolated Linux display, plus a build without the OpenGL feature. These software-rendered checks do not replace physical GPU, device or desktop-protocol testing. Native Metal/DX12 desktop rendering remains manually unverified.
 

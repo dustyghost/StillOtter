@@ -26,6 +26,7 @@ fn scene() -> (egui::Context, Studio) {
         center: Point::new(0., 0.),
         size: Point::new(320., 256.),
         angle: 0.,
+        locked: false,
         clip: None,
         filters: Filters::default(),
     };
@@ -679,7 +680,7 @@ fn individual_reset_points(output: &egui::FullOutput) -> Vec<Pos2> {
     );
     points
 }
-fn click_reset(ctx: &egui::Context, s: &mut Studio, at: Pos2) {
+fn click_control(ctx: &egui::Context, s: &mut Studio, at: Pos2) {
     frame(ctx, s, vec![egui::Event::PointerMoved(at)]);
     frame(ctx, s, down(at, PointerButton::Primary));
     frame(ctx, s, up(at, PointerButton::Primary));
@@ -703,7 +704,7 @@ fn individual_resets_preserve_other_controls_and_are_undoable() {
         }
         let out = frame(&ctx, &mut s, vec![]);
         let point = individual_reset_points(&out)[control];
-        click_reset(&ctx, &mut s, point);
+        click_control(&ctx, &mut s, point);
         let mut expected = original.clone();
         match control {
             0 => expected.angle = 0.,
@@ -722,7 +723,7 @@ fn individual_resets_preserve_other_controls_and_are_undoable() {
         assert_eq!(actual.data, original.data);
         let revision = s.editor.as_ref().unwrap().revision;
         // Clicking the now-disabled reset must not create another undo step.
-        click_reset(&ctx, &mut s, point);
+        click_control(&ctx, &mut s, point);
         assert_eq!(s.editor.as_ref().unwrap().revision, revision);
         s.editor.as_mut().unwrap().undo();
         assert_eq!(s.selected_image().unwrap().filters, original.filters);
@@ -745,7 +746,7 @@ fn resetting_one_filter_keeps_other_pending_filter_adjustments() {
         ..Default::default()
     });
     let out = frame(&ctx, &mut s, vec![]);
-    click_reset(&ctx, &mut s, individual_reset_points(&out)[2]);
+    click_control(&ctx, &mut s, individual_reset_points(&out)[2]);
     let filters = s.selected_image().unwrap().filters;
     assert_eq!(filters.hue, 0.);
     assert_eq!(filters.contrast, 1.6);
@@ -850,9 +851,138 @@ fn transparent_margins_do_not_intercept_clicks_on_visible_neighbours() {
         frame(&ctx, &mut s, vec![]);
     }
     let at = s.screen_pos(top.local_to_world(Point::new(0.2, 0.5)));
-    click_reset(&ctx, &mut s, at);
+    click_control(&ctx, &mut s, at);
     assert_eq!(s.selected.as_ref(), Some(&lower));
     let at = s.screen_pos(top.local_to_world(Point::new(0.9, 0.5)));
-    click_reset(&ctx, &mut s, at);
+    click_control(&ctx, &mut s, at);
     assert_eq!(s.selected.as_ref(), Some(&top.id));
+}
+
+#[test]
+fn locked_image_drag_and_arrows_pan_and_zoom_still_works() {
+    let (ctx, mut s) = scene();
+    for _ in 0..3 {
+        frame(&ctx, &mut s, vec![]);
+    }
+    let output = frame(&ctx, &mut s, vec![]);
+    let at = output
+        .shapes
+        .iter()
+        .find_map(|shape| match &shape.shape {
+            egui::Shape::Text(t) if t.galley.job.text == "Lock position" => {
+                Some(t.pos + t.galley.rect.center().to_vec2())
+            }
+            _ => None,
+        })
+        .unwrap();
+    click_control(&ctx, &mut s, at);
+    let image = s.selected_image().unwrap();
+    assert!(image.locked);
+    let from = s.screen_pos(image.center);
+    let offset = s.view.offset;
+    drag(&ctx, &mut s, from, from + Vec2::new(40., 20.));
+    assert!(s.view.offset.distance(offset) > 35.);
+    let offset = s.view.offset;
+    frame(
+        &ctx,
+        &mut s,
+        vec![egui::Event::Key {
+            key: Key::ArrowRight,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        }],
+    );
+    assert_ne!(s.view.offset, offset);
+    let zoom = s.view.zoom;
+    frame(
+        &ctx,
+        &mut s,
+        vec![egui::Event::PointerMoved(from), egui::Event::Zoom(1.2)],
+    );
+    assert!(s.view.zoom > zoom);
+    let after = s.selected_image().unwrap();
+    assert_eq!(
+        (after.center, after.size, after.angle),
+        (image.center, image.size, image.angle)
+    );
+    click_control(&ctx, &mut s, at);
+    assert!(!s.selected_image().unwrap().locked);
+}
+
+#[test]
+fn auto_arrange_leaves_locked_image_fixed() {
+    let (ctx, mut s) = scene();
+    let images = &mut s.editor.as_mut().unwrap().board.images;
+    let mut other = images[0].clone();
+    other.id = id();
+    images[0].locked = true;
+    let fixed = Point::new(420., 135.);
+    images[0].center = fixed;
+    images.push(other);
+    frame(&ctx, &mut s, vec![]);
+    s.auto_arrange();
+    for _ in 0..500 {
+        s.poll(&ctx);
+        if !s.arranging {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(!s.arranging);
+    let images = &s.editor.as_ref().unwrap().board.images;
+    assert_eq!(images[0].center, fixed);
+    assert!(images[1].center.x >= fixed.x + images[0].size.x);
+}
+
+#[test]
+fn canvas_bulk_locks_only_current_images_and_undo_restores_mixed_locks() {
+    let (ctx, mut s) = scene();
+    let mut later = s.selected_image().unwrap();
+    later.id = id();
+    let mut fixed = later.clone();
+    fixed.id = id();
+    fixed.locked = true;
+    s.editor.as_mut().unwrap().board.images.push(fixed);
+    let click = |s: &mut Studio, label: &str| {
+        frame(&ctx, s, vec![]);
+        let output = frame(&ctx, s, vec![]);
+        let at = output
+            .shapes
+            .iter()
+            .find_map(|shape| match &shape.shape {
+                egui::Shape::Text(t) if t.galley.job.text == label => {
+                    Some(t.pos + t.galley.rect.center().to_vec2())
+                }
+                _ => None,
+            })
+            .expect("canvas action visible");
+        click_control(&ctx, s, at);
+    };
+    let locks = |s: &Studio| {
+        s.editor
+            .as_ref()
+            .unwrap()
+            .board
+            .images
+            .iter()
+            .map(|i| i.locked)
+            .collect::<Vec<_>>()
+    };
+    click(&mut s, "Lock all");
+    assert_eq!(locks(&s), [true, true]);
+    s.editor.as_mut().unwrap().undo();
+    assert_eq!(locks(&s), [false, true]);
+    s.editor.as_mut().unwrap().redo();
+    let id = later.id.clone();
+    s.edit(Edit::Add(vec![later]));
+    let to = Point::new(80., 120.);
+    s.edit(Edit::Move { id, to });
+    assert_eq!(s.editor.as_ref().unwrap().board.images[2].center, to);
+    assert_eq!(locks(&s), [true, true, false]);
+    click(&mut s, "Unlock all");
+    assert_eq!(locks(&s), [false, false, false]);
+    s.editor.as_mut().unwrap().undo();
+    assert_eq!(locks(&s), [true, true, false]);
 }
