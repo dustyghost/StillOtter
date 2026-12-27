@@ -41,6 +41,7 @@ fn from_png(data: Vec<u8>, center: Point) -> Result<Reference, String> {
         center,
         size: Point::new(image.width() as f32 * scale, image.height() as f32 * scale),
         angle: 0.,
+        locked: false,
         clip: None,
         filters: Filters::default(),
     })
