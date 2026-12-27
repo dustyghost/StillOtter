@@ -8,25 +8,36 @@ pub enum Desktop {
     Mac,
 }
 
+// Never move an existing library or create an empty one over it during an upgrade.
+fn linux_library(base: PathBuf) -> PathBuf {
+    let current = base.join("stillotter");
+    let legacy = base.join("stillroom");
+    if !current.exists() && legacy.is_dir() {
+        legacy
+    } else {
+        current
+    }
+}
+
 pub fn library_path_for(
     platform: Desktop,
     env: impl Fn(&str) -> Option<OsString>,
 ) -> Result<PathBuf, String> {
     let value = |key| env(key).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(root) = value("STILLROOM_DATA_DIR") {
+    if let Some(root) = value("STILLOTTER_DATA_DIR").or_else(|| value("STILLROOM_DATA_DIR")) {
         return Ok(root);
     }
     let root = match platform {
         Desktop::Linux => value("XDG_DATA_HOME")
             .or_else(|| value("HOME").map(|p| p.join(".local/share")))
-            .map(|p| p.join("stillroom")),
+            .map(linux_library),
         Desktop::Windows => value("LOCALAPPDATA")
             .or_else(|| value("USERPROFILE").map(|p| p.join("AppData/Local")))
             .map(|p| p.join("StillOtter")),
         Desktop::Mac => value("HOME").map(|p| p.join("Library/Application Support/StillOtter")),
     };
     root.ok_or_else(|| {
-        "Cannot locate your local library. Set STILLROOM_DATA_DIR to a writable folder.".into()
+        "Cannot locate your local library. Set STILLOTTER_DATA_DIR to a writable folder.".into()
     })
 }
 
@@ -63,14 +74,34 @@ mod tests {
         })
     }
     #[test]
-    fn native_paths_preserve_linux_and_use_each_platform_convention() {
+    fn linux_library_uses_existing_boards_and_respects_explicit_overrides() {
+        let base = std::env::temp_dir().join(format!("stillotter-path-{}", crate::domain::id()));
+        let legacy = base.join("stillroom");
+        let current = base.join("stillotter");
+        assert_eq!(linux_library(base.clone()), current);
+        std::fs::create_dir_all(&legacy).unwrap();
+        assert_eq!(linux_library(base.clone()), legacy);
+        std::fs::create_dir(&current).unwrap();
+        assert_eq!(linux_library(base.clone()), current);
+        std::fs::remove_dir(legacy).unwrap();
+        std::fs::remove_dir(current).unwrap();
+        std::fs::remove_dir(base).unwrap();
+        let old = ("STILLROOM_DATA_DIR", "/old");
+        assert_eq!(path(Desktop::Linux, &[old]).unwrap(), PathBuf::from("/old"));
+        assert_eq!(
+            path(Desktop::Linux, &[old, ("STILLOTTER_DATA_DIR", "/new")]).unwrap(),
+            PathBuf::from("/new")
+        );
+    }
+    #[test]
+    fn native_paths_use_each_platform_convention() {
         assert_eq!(
             path(Desktop::Linux, &[("HOME", "/home/artist")]).unwrap(),
-            PathBuf::from("/home/artist/.local/share/stillroom")
+            PathBuf::from("/home/artist/.local/share/stillotter")
         );
         assert_eq!(
             path(Desktop::Linux, &[("XDG_DATA_HOME", "/data")]).unwrap(),
-            PathBuf::from("/data/stillroom")
+            PathBuf::from("/data/stillotter")
         );
         assert_eq!(
             path(Desktop::Mac, &[("HOME", "/Users/Artist Name")]).unwrap(),
@@ -93,7 +124,7 @@ mod tests {
     fn explicit_override_works_everywhere_and_missing_home_is_an_error() {
         for desktop in [Desktop::Linux, Desktop::Windows, Desktop::Mac] {
             assert_eq!(
-                path(desktop, &[("STILLROOM_DATA_DIR", "/disposable/日本語")]).unwrap(),
+                path(desktop, &[("STILLOTTER_DATA_DIR", "/disposable/日本語")]).unwrap(),
                 PathBuf::from("/disposable/日本語")
             );
             assert!(path(desktop, &[]).is_err());

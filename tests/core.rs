@@ -1,5 +1,5 @@
 use std::{io::Cursor, path::PathBuf, sync::Arc};
-use stillroom::{
+use stillotter::{
     commands::{Edit, Editor},
     domain::*,
     imaging,
@@ -7,7 +7,7 @@ use stillroom::{
     viewport::*,
 };
 fn temp() -> PathBuf {
-    let p = std::env::temp_dir().join(format!("stillroom-test-{}", id()));
+    let p = std::env::temp_dir().join(format!("stillotter-test-{}", id()));
     std::fs::create_dir_all(&p).unwrap();
     p
 }
@@ -279,7 +279,7 @@ fn clipboard_rgba_becomes_an_embedded_editable_png() {
         210, 50, 40, 255, 20, 130, 200, 120, 40, 200, 90, 255, 200, 180, 70, 255,
     ];
     let pasted =
-        stillroom::clipboard::from_rgba(2, 2, bytes.clone(), Point::new(90., 70.)).unwrap();
+        stillotter::clipboard::from_rgba(2, 2, bytes.clone(), Point::new(90., 70.)).unwrap();
     assert_eq!(imaging::decode(&pasted.data).unwrap().into_raw(), bytes);
     assert_eq!(pasted.center, Point::new(90., 70.));
     let mut editor = Editor::new(Board::new("Pasted reference"));
@@ -289,8 +289,8 @@ fn clipboard_rgba_becomes_an_embedded_editable_png() {
     assert!(editor.board.images.is_empty());
     editor.redo();
     assert_eq!(editor.board.images.len(), 1);
-    assert!(stillroom::clipboard::from_rgba(2, 2, vec![0; 3], Point::default()).is_err());
-    assert!(stillroom::clipboard::from_rgba(0, 2, vec![], Point::default()).is_err());
+    assert!(stillotter::clipboard::from_rgba(2, 2, vec![0; 3], Point::default()).is_err());
+    assert!(stillotter::clipboard::from_rgba(0, 2, vec![], Point::default()).is_err());
 }
 #[test]
 fn portable_board_survives_moving_the_original_image() {
@@ -353,12 +353,12 @@ fn deleting_and_restoring_a_board_is_reversible_and_does_not_touch_exports() {
     let export = dir.join("portable-backup.json");
     persistence::write_board(&export, &board, false).unwrap();
     let exported = std::fs::read(&export).unwrap();
-    let receipt = stillroom::trash::move_to_trash(&dir, &entry).unwrap();
+    let receipt = stillotter::trash::move_to_trash(&dir, &entry).unwrap();
     assert!(!entry.path.exists());
     assert!(receipt.trashed.exists());
     assert!(Library::open(dir.clone()).unwrap().entries.is_empty());
     assert_eq!(std::fs::read(&export).unwrap(), exported);
-    stillroom::trash::restore(&receipt).unwrap();
+    stillotter::trash::restore(&receipt).unwrap();
     assert_eq!(persistence::read_board(&entry.path).unwrap().id, board.id);
     assert!(!receipt.trashed.exists());
     assert_eq!(std::fs::read(&export).unwrap(), exported);
@@ -370,17 +370,17 @@ fn undo_delete_never_overwrites_an_existing_board_and_failed_trash_keeps_data() 
     let mut lib = Library::open(dir.clone()).unwrap();
     lib.save(&board()).unwrap();
     let entry = lib.entries[0].clone();
-    let receipt = stillroom::trash::move_to_trash(&dir, &entry).unwrap();
+    let receipt = stillotter::trash::move_to_trash(&dir, &entry).unwrap();
     std::fs::write(&entry.path, b"keep this newer file").unwrap();
-    assert!(stillroom::trash::restore(&receipt).is_err());
+    assert!(stillotter::trash::restore(&receipt).is_err());
     assert_eq!(std::fs::read(&entry.path).unwrap(), b"keep this newer file");
     assert!(receipt.trashed.exists());
     std::fs::remove_file(&entry.path).unwrap();
-    stillroom::trash::restore(&receipt).unwrap();
+    stillotter::trash::restore(&receipt).unwrap();
     std::fs::remove_dir_all(dir.join(".trash")).unwrap();
     std::fs::write(dir.join(".trash"), b"not a directory").unwrap();
     let before = std::fs::read(&entry.path).unwrap();
-    assert!(stillroom::trash::move_to_trash(&dir, &entry).is_err());
+    assert!(stillotter::trash::move_to_trash(&dir, &entry).is_err());
     assert_eq!(std::fs::read(&entry.path).unwrap(), before);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -410,7 +410,7 @@ fn repeated_local_save_replaces_atomically_and_unicode_export_reopens() {
 
 #[test]
 fn auto_arrangement_uses_visible_alpha_lasso_and_rotated_bounds() {
-    use stillroom::arrangement;
+    use stillotter::arrangement;
     let mut image = image::RgbaImage::from_pixel(100, 100, image::Rgba([0, 0, 0, 0]));
     for y in 10..90 {
         for x in 70..90 {

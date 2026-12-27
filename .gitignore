@@ -8,6 +8,7 @@
 # Personal boards, temporary writes and local data
 *.moodboard
 .stillroom-*.tmp
+.stillotter-*.tmp
 .trash/
 .env
 .env.*

@@ -25,8 +25,8 @@ The downloaded photographs and demonstration board are not bundled into the appl
    ```sh
    cargo build --release --locked -j 1 --example readme_screenshots
    env -u WAYLAND_DISPLAY \
-     STILLROOM_SMOKE_SCREENSHOT=/tmp/stillotter-studio.png \
+     STILLOTTER_SMOKE_SCREENSHOT=/tmp/stillotter-studio.png \
      ./target/release/examples/readme_screenshots /path/to/reference-board.moodboard
    ```
 
-   Set `STILLROOM_SMOKE_SCENE=library` to capture the board browser instead. The example uses a disposable library and preserves a selected reference while replacing the default generated smoke artwork with the supplied local board. It does not change normal application startup or the user's library.
+   Set `STILLOTTER_SMOKE_SCENE=library` to capture the board browser instead. The example uses a disposable library and preserves a selected reference while replacing the default generated smoke artwork with the supplied local board. It does not change normal application startup or the user's library.

@@ -54,7 +54,7 @@ impl Studio {
         self.editor = Some(Editor::new(board));
         self.library_open = false;
         self.fit_next = true;
-        match std::env::var("STILLROOM_SMOKE_SCENE").as_deref() {
+        match std::env::var("STILLOTTER_SMOKE_SCENE").as_deref() {
             Ok("arranged") => {
                 let editor = self.editor.as_mut().unwrap();
                 for image in &mut editor.board.images {
@@ -89,7 +89,7 @@ impl Studio {
             Ok("focus") => self.focus_mode = true,
             _ => {}
         }
-        if std::env::var_os("STILLROOM_SMOKE_FOCUS").is_some() {
+        if std::env::var_os("STILLOTTER_SMOKE_FOCUS").is_some() {
             self.focus_mode = true;
         }
     }
@@ -130,7 +130,7 @@ impl Studio {
                 preview: root.join(format!("{}.png", board.id)),
             });
         }
-        if std::env::var("STILLROOM_SMOKE_SCENE").as_deref() == Ok("delete") {
+        if std::env::var("STILLOTTER_SMOKE_SCENE").as_deref() == Ok("delete") {
             self.delete_target = entries.first().cloned();
         }
         self.library.as_mut().unwrap().entries = entries;
@@ -149,7 +149,7 @@ impl Studio {
             })
         });
         if let Some(image) = shot {
-            if let Some(path) = std::env::var_os("STILLROOM_SMOKE_SCREENSHOT") {
+            if let Some(path) = std::env::var_os("STILLOTTER_SMOKE_SCREENSHOT") {
                 let bytes: Vec<u8> = image.pixels.iter().flat_map(|p| p.to_array()).collect();
                 if let Err(e) = image::save_buffer(
                     path,
@@ -158,20 +158,20 @@ impl Studio {
                     image.height() as u32,
                     image::ColorType::Rgba8,
                 ) {
-                    eprintln!("STILLROOM_GUI_SMOKE_FAILED: screenshot write failed: {e}");
+                    eprintln!("STILLOTTER_GUI_SMOKE_FAILED: screenshot write failed: {e}");
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     return;
                 }
             }
             println!(
-                "STILLROOM_GUI_SMOKE_OK: native renderer rendered {} frames and captured {}×{} pixels",
+                "STILLOTTER_GUI_SMOKE_OK: native renderer rendered {} frames and captured {}×{} pixels",
                 self.frames,
                 image.width(),
                 image.height()
             );
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if self.frames > 30 {
-            eprintln!("STILLROOM_GUI_SMOKE_FAILED: no framebuffer reply");
+            eprintln!("STILLOTTER_GUI_SMOKE_FAILED: no framebuffer reply");
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
