@@ -2,9 +2,9 @@
     all(target_os = "windows", not(debug_assertions)),
     windows_subsystem = "windows"
 )]
-use stillroom::app::Studio;
+use stillotter::app::Studio;
 fn main() -> eframe::Result {
-    let renderer = match stillroom::rendering::renderer(std::env::args().skip(1)) {
+    let renderer = match stillotter::rendering::renderer(std::env::args().skip(1)) {
         Ok(renderer) => renderer,
         Err(error) => {
             eprintln!("{error}");
@@ -20,7 +20,7 @@ fn main() -> eframe::Result {
         std::process::exit(2);
     }
     let smoke_size = if smoke {
-        std::env::var("STILLROOM_SMOKE_SIZE")
+        std::env::var("STILLOTTER_SMOKE_SIZE")
             .ok()
             .and_then(|s| {
                 s.split_once('x')
@@ -40,14 +40,14 @@ fn main() -> eframe::Result {
             .with_visible(!smoke)
             .with_active(!smoke),
         renderer,
-        wgpu_options: stillroom::rendering::configuration(),
+        wgpu_options: stillotter::rendering::configuration(),
         ..Default::default()
     };
     eframe::run_native(
         "StillOtter",
         options,
         Box::new(move |cc| {
-            stillroom::rendering::report(cc);
+            stillotter::rendering::report(cc);
             Ok(Box::new(Studio::new(cc, smoke)))
         }),
     )

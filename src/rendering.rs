@@ -51,11 +51,11 @@ pub fn report(cc: &eframe::CreationContext<'_>) {
     if let Some(state) = &cc.wgpu_render_state {
         let info = state.adapter.get_info();
         println!(
-            "STILLROOM_RENDERER: wgpu/{:?} ({})",
+            "STILLOTTER_RENDERER: wgpu/{:?} ({})",
             info.backend, info.name
         );
     } else {
-        println!("STILLROOM_RENDERER: OpenGL");
+        println!("STILLOTTER_RENDERER: OpenGL");
     }
 }
 

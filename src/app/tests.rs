@@ -257,7 +257,7 @@ fn synthetic_two_finger_touch_pan_and_zoom() {
 fn native_drop_reads_multiple_files_off_ui_thread() {
     let (ctx, mut s) = scene();
     frame(&ctx, &mut s, vec![]);
-    let dir = std::env::temp_dir().join(format!("stillroom-drop-{}", id()));
+    let dir = std::env::temp_dir().join(format!("stillotter-drop-{}", id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("synthetic.png");
     std::fs::write(&path, &*s.selected_image().unwrap().data).unwrap();
@@ -291,7 +291,7 @@ fn native_drop_reads_multiple_files_off_ui_thread() {
 #[test]
 fn failed_autosave_keeps_board_until_a_portable_backup_exists() {
     let (ctx, mut s) = scene();
-    let dir = std::env::temp_dir().join(format!("stillroom-failed-save-{}", id()));
+    let dir = std::env::temp_dir().join(format!("stillotter-failed-save-{}", id()));
     std::fs::create_dir_all(&dir).unwrap();
     let badroot = dir.join("a-file");
     std::fs::write(&badroot, b"preserve this").unwrap();
@@ -338,7 +338,7 @@ fn dropping_into_empty_library_creates_a_board_at_finite_coordinates() {
     s.selected = None;
     s.canvas_rect = Rect::NOTHING;
     s.library_open = true;
-    let dir = std::env::temp_dir().join(format!("stillroom-empty-drop-{}", id()));
+    let dir = std::env::temp_dir().join(format!("stillotter-empty-drop-{}", id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("reference.png");
     std::fs::write(&path, &*data).unwrap();

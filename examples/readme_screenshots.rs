@@ -1,6 +1,6 @@
 //! Capture documentation using a local, licensed three-image board on a disposable display.
 //! Normal application behavior and the user's library are not changed.
-use stillroom::{app::Studio, commands::Editor, persistence};
+use stillotter::{app::Studio, commands::Editor, persistence};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
@@ -21,15 +21,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_inner_size([1440., 900.])
             .with_visible(false)
             .with_active(false),
-        renderer: stillroom::rendering::renderer(std::env::args().skip(2))?,
-        wgpu_options: stillroom::rendering::configuration(),
+        renderer: stillotter::rendering::renderer(std::env::args().skip(2))?,
+        wgpu_options: stillotter::rendering::configuration(),
         ..Default::default()
     };
     eframe::run_native(
         "StillOtter",
         options,
         Box::new(move |cc| {
-            stillroom::rendering::report(cc);
+            stillotter::rendering::report(cc);
             let mut studio = Studio::new(cc, true);
             // Retain the existing smoke scene's selection while replacing its generated artwork.
             for (reference, generated) in board

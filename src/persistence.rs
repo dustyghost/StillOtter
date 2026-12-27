@@ -33,7 +33,7 @@ pub fn write_board(path: &Path, board: &Board, overwrite: bool) -> Result<(), St
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let tmp = parent.join(format!(".stillroom-{}.tmp", id()));
+    let tmp = parent.join(format!(".stillotter-{}.tmp", id()));
     let result = (|| {
         let mut f = OpenOptions::new()
             .write(true)

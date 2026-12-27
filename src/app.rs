@@ -131,7 +131,7 @@ impl Studio {
         };
         let tx = s.tx.clone();
         let root = if smoke || cfg!(test) {
-            Ok(std::env::temp_dir().join(format!("stillroom-smoke-{}", id())))
+            Ok(std::env::temp_dir().join(format!("stillotter-smoke-{}", id())))
         } else {
             crate::platform::library_path()
         };
